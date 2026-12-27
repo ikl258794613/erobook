@@ -1,0 +1,7 @@
+# 紀錄內容不進版本控制，只有程式會上傳
+data/
+backups/
+__pycache__/
+.claude/
+# 從網站存下來的範例頁面
+test.html

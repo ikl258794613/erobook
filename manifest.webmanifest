@@ -1,0 +1,12 @@
+{
+  "name": "erobook",
+  "short_name": "erobook",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151517",
+  "theme_color": "#1e1e21",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

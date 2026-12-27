@@ -1,0 +1,1631 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 頁面只能連回自己的來源：匯入的資料不可能被送到別的地方 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1e21" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="erobook">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>erobook</title>
+<style>
+:root {
+  --bg: #f5f5f2; --panel: #ffffff; --fg: #1d1d1b; --muted: #6c6c66; --line: #dcdcd5;
+  --accent: #2c66d8; --accent-fg: #ffffff; --danger: #c93636; --hover: #eeeee9;
+  --warn-bg: #fff3d0; --warn-fg: #6a4b00; --star: #e0a100;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151517; --panel: #1e1e21; --fg: #e9e9e5; --muted: #9b9b95; --line: #35353b;
+    --accent: #6c9dff; --accent-fg: #0d1526; --danger: #ff6f6f; --hover: #29292e;
+    --warn-bg: #3b3011; --warn-fg: #ffd876; --star: #f2bd2c;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 14px/1.5 "Segoe UI", "Microsoft JhengHei", "Yu Gothic UI", "Meiryo", sans-serif;
+  display: grid; grid-template-rows: auto 1fr; grid-template-columns: 270px 1fr;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+header {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+header h1 { font-size: 16px; margin: 0 6px 0 0; letter-spacing: .02em; }
+header .count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+#search { flex: 1; min-width: 160px; }
+
+.in, select.in, textarea.in {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px;
+  width: 100%;
+}
+.in:focus, .taginput:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+select.in { width: auto; }
+.btn {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 12px; white-space: nowrap;
+}
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--danger); }
+.btn.small { padding: 2px 8px; font-size: 12px; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); }
+.link:hover { text-decoration: underline; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+aside { overflow-y: auto; border-right: 1px solid var(--line); padding: 12px; }
+main { overflow-y: auto; padding: 12px 16px 40px; min-width: 0; }
+
+.cat { margin-top: 14px; }
+.cat-head {
+  display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0;
+  padding: 2px 0; font-weight: 600; text-align: left;
+}
+.cat-head .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.cat-head .n { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: auto; }
+.cat-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  background: color-mix(in srgb, var(--c, #888) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c, #888) 45%, transparent);
+  border-radius: 999px; padding: 0 8px; font-size: 12.5px; line-height: 20px;
+  overflow-wrap: anywhere; color: var(--fg);
+}
+button.chip:hover { background: color-mix(in srgb, var(--c, #888) 30%, transparent); }
+.chip .n { color: var(--muted); font-size: 11px; }
+.chip.inc { background: var(--c); border-color: var(--c); color: #fff; font-weight: 600; }
+.chip.inc .n { color: rgba(255,255,255,.8); }
+.chip.exc { background: transparent; border-style: dashed; border-color: var(--danger);
+            color: var(--danger); text-decoration: line-through; }
+.chip .x { background: none; border: 0; padding: 0 0 0 2px; font-size: 14px; line-height: 1; opacity: .7; }
+.chip .x:hover { opacity: 1; }
+
+#filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; min-height: 24px; }
+
+table { width: 100%; border-collapse: collapse; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted);
+     padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--hover); }
+td.title { min-width: 220px; }
+td.title .t { background: none; border: 0; padding: 0; text-align: left; font-weight: 600;
+              overflow-wrap: anywhere; }
+td.title .t:hover { color: var(--accent); }
+td.title .note { color: var(--muted); font-size: 12px; margin-top: 2px;
+                 display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+                 white-space: pre-wrap; overflow-wrap: anywhere; }
+td.title .copy { visibility: hidden; margin-left: 6px; }
+tr:hover td.title .copy { visibility: visible; }
+td.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+td.rating { white-space: nowrap; color: var(--star); letter-spacing: 1px; }
+td.src a { color: var(--accent); display: block; font-size: 12px; white-space: nowrap;
+           max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+td.src span { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; max-width: 180px; }
+td.date { white-space: nowrap; color: var(--muted); font-size: 12px; }
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+#pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
+
+dialog {
+  background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px;
+  padding: 0; width: min(760px, 94vw); max-height: 92vh; box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+.dlg-head { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { font-size: 15px; margin: 0; flex: 1; }
+.dlg-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+.dlg-foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.dlg-foot .spacer { flex: 1; }
+.field { margin-bottom: 12px; }
+.field > label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+                 color: var(--muted); margin-bottom: 4px; }
+.field > label .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+textarea.in { min-height: 70px; resize: vertical; }
+.url-row { display: flex; gap: 6px; margin-bottom: 4px; }
+.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; padding: 8px 10px;
+        margin-bottom: 12px; font-size: 13px; }
+.warn ul { margin: 4px 0 0; padding-left: 18px; }
+
+.tagbox { position: relative; }
+.taginput { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; background: var(--bg);
+            border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; cursor: text; }
+.taginput input { flex: 1; min-width: 120px; border: 0; outline: 0; background: none; padding: 2px; }
+.menu { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin-top: 2px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+        box-shadow: 0 8px 24px rgba(0,0,0,.25); max-height: 240px; overflow-y: auto; }
+.menu div { padding: 5px 10px; display: flex; gap: 8px; cursor: pointer; }
+.menu div .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+.menu div.active { background: var(--accent); color: var(--accent-fg); }
+.menu div.active .n { color: inherit; opacity: .8; }
+
+.stars { display: flex; align-items: center; gap: 2px; }
+.star { background: none; border: 0; padding: 0 2px; font-size: 22px; line-height: 1; color: var(--line); }
+.star.on { color: var(--star); }
+
+.mgr-row { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+.mgr-row input[type=color] { width: 30px; height: 28px; padding: 0; border: 1px solid var(--line);
+                             border-radius: 6px; background: none; flex: none; }
+.mgr-row .in { flex: 1; min-width: 0; }
+.mgr-row select.in { flex: none; width: auto; max-width: 40%; }
+.btn:disabled { opacity: .35; cursor: default; }
+.btn:disabled:hover { background: var(--panel); }
+.mgr-row .n { width: 64px; text-align: right; color: var(--muted); font-size: 12px; flex: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; }
+.tabs button { border-radius: 999px; }
+.tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+h3 { font-size: 13px; margin: 16px 0 6px; }
+h3:first-child { margin-top: 0; }
+.files { font-size: 12px; margin: 6px 0 0; padding: 0; list-style: none; max-height: 200px; overflow-y: auto; }
+.files li { display: flex; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.files li span:first-child { flex: 1; overflow-wrap: anywhere; }
+code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px;
+       font: 12px Consolas, monospace; overflow-wrap: anywhere; }
+
+.cap { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 12px; background: var(--bg); }
+.cap-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cap-head .spacer { flex: 1; }
+.cap-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 8px; }
+.cap-label { font-size: 12px; color: var(--muted); width: 48px; flex: none; }
+.chip.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cap-edit { margin-top: 10px; padding: 8px 10px 2px; border: 1px dashed var(--line); border-radius: 6px;
+            background: var(--panel); outline: none; }
+.cap-edit:focus-within { border-color: var(--accent); border-style: solid; }
+.cap-edit-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.cap-edit-row .in { flex: 1; min-width: 160px; }
+.catbtn { border-color: color-mix(in srgb, var(--c) 55%, transparent);
+          background: color-mix(in srgb, var(--c) 14%, transparent); }
+.catbtn:hover { background: color-mix(in srgb, var(--c) 30%, transparent); }
+kbd { font: 11px Consolas, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px;
+      margin-right: 5px; background: var(--bg); color: var(--muted); }
+.map-site { min-width: 160px; overflow-wrap: anywhere; }
+a.bm { display: inline-block; text-decoration: none; cursor: grab; padding: 8px 18px; }
+ol.steps { margin: 6px 0 12px; padding-left: 22px; }
+ol.steps li { margin-bottom: 6px; }
+.noservice { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; place-content: center; text-align: center;
+             padding: 40px; gap: 10px; }
+.noservice h2 { margin: 0; font-size: 20px; }
+
+/* 用 popover 才能顯示在對話框上面 */
+#toast { position: fixed; inset: auto auto calc(24px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%);
+         margin: 0; border: 0; background: var(--fg); color: var(--bg); border-radius: 8px; padding: 8px 16px;
+         box-shadow: 0 8px 24px rgba(0,0,0,.3); max-width: 80vw; }
+
+/* ---------- 唯讀版（部署到網路上、資料從備份檔匯入） ---------- */
+body.offline .pc-only, body:not(.offline) .offline-only { display: none; }
+.welcome { max-width: 520px; margin: 30px auto; padding: 20px; background: var(--panel);
+           border: 1px solid var(--line); border-radius: 10px; }
+.welcome h2 { margin: 0 0 8px; font-size: 17px; }
+.welcome p { margin: 0 0 10px; }
+.welcome .btn { margin: 6px 0 12px; padding: 10px 18px; }
+.view-title { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; user-select: text; }
+.view-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 14px; }
+.view-row .stars-text { color: var(--star); letter-spacing: 1px; }
+.view-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.view-url { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
+.view-url a, .view-url span { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--accent); }
+.view-url span { color: var(--fg); }
+.view-note { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.aside-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.aside-head b { flex: 1; font-size: 15px; }
+
+@media (min-width: 761px) { .narrow-only { display: none !important; } }
+
+/* ---------- 手機版面 ---------- */
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  body { display: block; font-size: 15px; -webkit-text-size-adjust: 100%; }
+  header { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; gap: 8px;
+           padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px
+                    calc(12px + env(safe-area-inset-left)); }
+  header h1 { margin-right: auto; }
+  #search { order: 5; flex: 1 0 100%; }
+  #minRating, #sort { order: 6; flex: 1; }
+  /* iOS 在欄位字級小於 16px 時，點進去會自動放大整個畫面 */
+  .in, .taginput input { font-size: 16px; }
+  main { overflow: visible; padding: 10px calc(12px + env(safe-area-inset-right))
+                                      calc(40px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+  aside { display: none; position: fixed; inset: 0; z-index: 4; background: var(--bg); border: 0;
+          padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+                   calc(24px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+  body.show-tags { overflow: hidden; }
+  body.show-tags aside { display: block; }
+  .chip { line-height: 26px; font-size: 13.5px; padding: 0 10px; }
+
+  table, tbody, tr, td { display: block; }
+  thead { display: none; }
+  table { background: none; border: 0; border-radius: 0; overflow: visible; }
+  tr { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+       margin-bottom: 8px; padding: 10px 12px; }
+  tbody tr:hover { background: var(--panel); }
+  td { border: 0; padding: 0; }
+  td + td { margin-top: 7px; }
+  td.nil, td.date, td.title .copy { display: none; }
+  td.title { min-width: 0; }
+  td.title .t { font-size: 16px; }
+  td.src a, td.src span { display: inline; max-width: none; overflow: visible; white-space: normal;
+                          overflow-wrap: anywhere; margin-right: 12px; font-size: 13px; }
+  #filters:empty { display: none; }
+
+  dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .dlg-head { padding-top: calc(12px + env(safe-area-inset-top)); }
+  .dlg-body { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .dlg-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .btn.small { padding: 5px 12px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>erobook</h1>
+  <input id="search" class="in" type="search" autocomplete="off"
+         placeholder="搜尋標題、標籤、備註、網址　例：關鍵字 作家:名字 -排除">
+  <select id="minRating" class="in" title="最低評分">
+    <option value="0">評分不限</option>
+    <option value="5">★5</option>
+    <option value="4">★4 以上</option>
+    <option value="3">★3 以上</option>
+    <option value="2">★2 以上</option>
+    <option value="1">有評分</option>
+  </select>
+  <select id="sort" class="in" title="排序">
+    <option value="created_desc">新增時間</option>
+    <option value="updated_desc">修改時間</option>
+    <option value="title_asc">標題</option>
+    <option value="rating_desc">評分</option>
+  </select>
+  <span class="count" id="count"></span>
+  <button class="btn narrow-only" id="btnFilter">標籤</button>
+  <button class="btn offline-only" id="btnData">資料</button>
+  <button class="btn pc-only" id="btnCapture" title="從 DMM、wnacg 等作品頁一鍵帶入">擷取工具</button>
+  <button class="btn pc-only" id="btnTags">標籤管理</button>
+  <button class="btn pc-only" id="btnBackup">備份</button>
+  <button class="btn primary pc-only" id="btnNew" title="快捷鍵 N">＋ 新增</button>
+</header>
+<aside>
+  <div class="aside-head narrow-only"><b>標籤篩選</b><button class="btn primary" id="btnFilterDone">完成</button></div>
+  <input id="tagFilter" class="in" type="search" autocomplete="off" placeholder="篩選標籤清單">
+  <div class="muted small" style="margin-top:6px">點一下：必須有　再點：排除　再點：取消</div>
+  <div id="sidebar"></div>
+</aside>
+<main>
+  <div id="filters"></div>
+  <div id="list"></div>
+  <div id="pager"></div>
+</main>
+<dialog id="bookDlg"></dialog>
+<dialog id="tagDlg"></dialog>
+<dialog id="backupDlg"></dialog>
+<dialog id="capDlg"></dialog>
+<datalist id="allTags"></datalist>
+<div id="toast" popover="manual"></div>
+
+<script>
+'use strict';
+const PAGE = 50;
+const SIDEBAR_LIMIT = 40;
+const $ = (s, el = document) => el.querySelector(s);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}
+
+// 從 127.0.0.1 開啟＝電腦版（讀寫本機服務）；其他位址＝唯讀版（資料從備份檔匯入，存在瀏覽器裡）。
+// 網址加上 ?offline 可以在電腦上預覽唯讀版。
+const LOCAL_HOST = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+const OFFLINE = !LOCAL_HOST || new URLSearchParams(location.search).has('offline');
+
+/* <engine> 這一段不碰畫面，測試程式會單獨抽出來跑。規則必須跟 server.py 一致。 */
+
+// 比對用：全形半形、大小寫、平假名片假名視為相同
+function norm(s) {
+  return (s || '').normalize('NFKC').toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/\s+/g, ' ').trim();
+}
+function clean(s) {
+  return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '';
+}
+function urlNorm(u) {
+  return norm(u).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '');
+}
+// 依 Unicode 碼位比較，跟資料庫的排序結果相同
+function cmpText(a, b) {
+  let i = 0;
+  while (i < a.length && i < b.length) {
+    const x = a.codePointAt(i), y = b.codePointAt(i);
+    if (x !== y) return x < y ? -1 : 1;
+    i += x > 0xffff ? 2 : 1;
+  }
+  return a.length === b.length ? 0 : a.length < b.length ? -1 : 1;
+}
+
+// 把備份檔整理成可以查詢的資料（對應 server.py 的 import_data）
+function buildData(payload) {
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!isObj(payload) || !Array.isArray(payload.categories) || !Array.isArray(payload.books))
+    throw new Error('這不是 erobook 的備份檔');
+  const COLOR = /^#[0-9a-fA-F]{6}$/;
+  const cats = [];
+  const catByNorm = new Map();
+  let tagSeq = 0;
+  const addCat = (name, color, sort, isAuthor) => {
+    const cat = { id: cats.length + 1, name, color, sort, is_author: isAuthor ? 1 : 0, tags: [], byNorm: new Map() };
+    cats.push(cat);
+    catByNorm.set(norm(name), cat);
+    return cat;
+  };
+  const getTag = (cat, name) => {
+    const key = norm(name);
+    let tag = cat.byNorm.get(key);
+    if (!tag) {
+      tag = { id: ++tagSeq, name, norm: key, category_id: cat.id, count: 0 };
+      cat.byNorm.set(key, tag);
+      cat.tags.push(tag);
+    }
+    return tag;
+  };
+
+  let hasAuthor = payload.categories.some(c => isObj(c) && c.is_author);
+  let authorSet = false;
+  payload.categories.forEach((c, i) => {
+    const name = isObj(c) ? clean(c.name) : '';
+    if (!name || catByNorm.has(norm(name))) return;
+    const color = typeof c.color === 'string' && COLOR.test(c.color) ? c.color : '#64748b';
+    let isAuthor = !!c.is_author && !authorSet;
+    if (!hasAuthor && norm(name) === norm('作家')) { isAuthor = true; hasAuthor = true; }
+    if (isAuthor) authorSet = true;
+    const cat = addCat(name, color, i, isAuthor);
+    for (const t of Array.isArray(c.tags) ? c.tags : []) if (clean(t)) getTag(cat, clean(t));
+  });
+  if (!authorSet) addCat('作家', '#3b82f6', -1, true);
+
+  const asciiLower = s => s.replace(/[A-Z]+/g, m => m.toLowerCase());
+  const books = [];
+  for (const b of payload.books) {
+    const title = isObj(b) ? clean(b.title) : '';
+    if (!title) continue;
+    const tags = new Map();
+    for (const [cname, names] of Object.entries(isObj(b.tags) ? b.tags : {})) {
+      const cat = catByNorm.get(norm(cname)) || addCat(clean(cname), '#64748b', cats.length, false);
+      for (const n of Array.isArray(names) ? names : []) {
+        if (!clean(n)) continue;
+        const tag = getTag(cat, clean(n));
+        tags.set(tag.id, tag);
+      }
+    }
+    const urls = [];
+    const seen = new Set();
+    for (const u of Array.isArray(b.urls) ? b.urls : []) {
+      const s = typeof u === 'string' ? u.trim() : '';
+      if (!s || seen.has(urlNorm(s))) continue;
+      seen.add(urlNorm(s));
+      urls.push(s);
+    }
+    const r = Number(b.rating);
+    const note = typeof b.note === 'string' ? b.note.trim() : '';
+    const created = String(b.created_at || '');
+    books.push({
+      id: books.length + 1, title, title_norm: norm(title),
+      rating: Number.isInteger(r) && r >= 1 && r <= 5 ? r : null,
+      note, note_norm: norm(note), urls, urls_lower: urls.map(asciiLower),
+      tags: [...tags.values()], tagIds: new Set(tags.keys()),
+      created_at: created, updated_at: String(b.updated_at || created),
+    });
+  }
+
+  cats.sort((a, b) => a.sort - b.sort || a.id - b.id);
+  const rank = new Map(cats.map((c, i) => [c.id, i]));
+  for (const b of books) {
+    for (const t of b.tags) t.count++;
+    b.tags.sort((x, y) => rank.get(x.category_id) - rank.get(y.category_id) || cmpText(x.norm, y.norm));
+  }
+  for (const c of cats) c.tags.sort((x, y) => y.count - x.count || cmpText(x.norm, y.norm));
+  return { categories: cats, catByNorm, books };
+}
+
+const BOOK_SORTS = {
+  created_desc: (a, b) => cmpText(b.created_at, a.created_at) || b.id - a.id,
+  updated_desc: (a, b) => cmpText(b.updated_at, a.updated_at) || b.id - a.id,
+  title_asc: (a, b) => cmpText(a.title_norm, b.title_norm) || a.id - b.id,
+  rating_desc: (a, b) => (a.rating === null) - (b.rating === null) || b.rating - a.rating || b.id - a.id,
+};
+
+// 搜尋、篩選、排序、分頁（對應 server.py 的 list_books）
+function queryBooks(data, p) {
+  const tests = [];
+  for (const id of p.inc || []) tests.push(b => b.tagIds.has(id));
+  for (const id of p.exc || []) tests.push(b => !b.tagIds.has(id));
+  const unquote = s => s.replace(/^"+|"+$/g, '');
+  for (let tok of (p.q || '').normalize('NFKC').match(/-?(?:[^\s":]+:)?"[^"]*"|\S+/g) || []) {
+    const neg = tok.startsWith('-') && tok.length > 1;
+    if (neg) tok = tok.slice(1);
+    let cat = null;
+    const colon = tok.indexOf(':');
+    if (colon >= 0) {
+      const found = data.catByNorm.get(norm(tok.slice(0, colon)));
+      const rest = tok.slice(colon + 1);
+      if (found && unquote(rest).trim()) { cat = found; tok = rest; }
+    }
+    const val = norm(unquote(tok));
+    if (!val) continue;
+    const test = cat
+      ? b => b.tags.some(t => t.category_id === cat.id && t.norm.includes(val))
+      : b => b.title_norm.includes(val) || b.note_norm.includes(val)
+          || b.tags.some(t => t.norm.includes(val)) || b.urls_lower.some(u => u.includes(val));
+    tests.push(neg ? b => !test(b) : test);
+  }
+  const minRating = parseInt(p.min_rating, 10) || 0;
+  if (minRating > 0) tests.push(b => b.rating !== null && b.rating >= minRating);
+
+  const found = data.books.filter(b => tests.every(t => t(b)));
+  found.sort(BOOK_SORTS[p.sort] || BOOK_SORTS.created_desc);
+  const size = Math.min(Math.max(parseInt(p.size, 10) || 50, 1), 500);
+  const page = Math.max(parseInt(p.page, 10) || 1, 1);
+  return { total: found.length, page, size, books: found.slice((page - 1) * size, page * size) };
+}
+
+/* </engine> */
+
+// ---------- 唯讀版的資料：存在這個瀏覽器的 IndexedDB ----------
+
+const local = { data: null, info: null, saved: true };
+
+function kv(mode, run) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('erobook', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('kv');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('kv', mode);
+      const req = run(tx.objectStore('kv'));
+      tx.oncomplete = () => { db.close(); resolve(req && req.result); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+function localApi(method, path) {
+  const u = new URL(path, 'http://local');
+  if (method === 'GET' && u.pathname === '/api/meta')
+    return {
+      categories: local.data ? local.data.categories : [],
+      book_count: local.data ? local.data.books.length : 0, backup_dir: '',
+    };
+  if (method === 'GET' && u.pathname === '/api/books') {
+    if (!local.data) return { total: 0, page: 1, size: PAGE, books: [] };
+    const ids = k => (u.searchParams.get(k) || '').split(',').filter(Boolean).map(Number);
+    return queryBooks(local.data, {
+      q: u.searchParams.get('q'), inc: ids('inc'), exc: ids('exc'),
+      min_rating: u.searchParams.get('min_rating'), sort: u.searchParams.get('sort'),
+      page: u.searchParams.get('page'), size: u.searchParams.get('size'),
+    });
+  }
+  throw new Error('這個版本只能查看，不能修改');
+}
+
+async function importFile(file) {
+  let payload;
+  try { payload = JSON.parse(await file.text()); } catch { throw new Error('這個檔案不是有效的 JSON'); }
+  const data = buildData(payload);   // 先確認讀得懂，才取代原本的資料
+  const info = {
+    name: file.name, book_count: data.books.length,
+    exported_at: typeof payload.exported_at === 'string' ? payload.exported_at : '',
+    imported_at: new Date().toISOString(),
+  };
+  local.saved = true;
+  try {
+    await kv('readwrite', s => {
+      s.put({ categories: payload.categories, books: payload.books }, 'payload');
+      s.put(info, 'info');
+    });
+    // 請瀏覽器不要自動清掉這份資料（不一定會答應）
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch { local.saved = false; }
+  local.data = data;
+  local.info = info;
+  resetFilters();
+  await refresh();
+  toast(local.saved ? `已匯入 ${info.book_count} 筆` : `已載入 ${info.book_count} 筆，但這個瀏覽器不允許儲存，關掉後要重新匯入`);
+}
+
+async function clearLocal() {
+  await kv('readwrite', s => { s.clear(); });
+  local.data = null;
+  local.info = null;
+  resetFilters();
+  await refresh();
+}
+
+function resetFilters() {
+  state.inc.clear(); state.exc.clear(); state.q = ''; state.minRating = 0; state.page = 1;
+  $('#search').value = '';
+  $('#minRating').value = '0';
+}
+
+function pickFile() {
+  const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  picker.addEventListener('change', () => {
+    const file = picker.files[0];
+    picker.remove();
+    if (file) importFile(file).then(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }, fail);
+  });
+  document.body.append(picker);   // iOS 要求元素在頁面上才能開啟選檔畫面
+  picker.click();
+}
+
+async function api(method, path, body) {
+  if (OFFLINE) return localApi(method, path);
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: method === 'GET' ? undefined : JSON.stringify(body === undefined ? {} : body),
+    });
+  } catch {
+    throw new Error('連不上服務。請確認 start.bat 的黑色視窗還開著，再重新整理頁面');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `發生錯誤（${res.status}）`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  if (el.matches(':popover-open')) el.hidePopover();
+  el.showPopover();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { if (el.matches(':popover-open')) el.hidePopover(); }, 3200);
+}
+const fail = e => toast(e.message || String(e));
+
+const state = {
+  meta: { categories: [], book_count: 0, backup_dir: '' },
+  tags: new Map(),          // 標籤 id → {id, name, count, cat}
+  q: '', inc: new Set(), exc: new Set(), minRating: 0, sort: 'created_desc',
+  page: 1, total: 0, books: [],
+  tagFilter: '', expanded: new Set(), collapsed: new Set(),
+};
+
+// ---------- 載入 ----------
+
+async function loadMeta() {
+  state.meta = await api('GET', '/api/meta');
+  state.tags.clear();
+  for (const cat of state.meta.categories)
+    for (const t of cat.tags) state.tags.set(t.id, { ...t, cat });
+  for (const set of [state.inc, state.exc])
+    for (const id of [...set]) if (!state.tags.has(id)) set.delete(id);
+  const names = new Set([...state.tags.values()].map(t => t.name));
+  $('#allTags').replaceChildren(...[...names].map(n => h('option', { value: n })));
+  renderSidebar();
+}
+
+let bookSeq = 0;
+async function loadBooks() {
+  const seq = ++bookSeq;
+  const p = new URLSearchParams({
+    q: state.q, inc: [...state.inc].join(','), exc: [...state.exc].join(','),
+    min_rating: state.minRating, sort: state.sort, page: state.page, size: PAGE,
+  });
+  const r = await api('GET', '/api/books?' + p);
+  if (seq !== bookSeq) return;
+  if (!r.books.length && r.total && state.page > 1) {
+    state.page = Math.max(1, Math.ceil(r.total / PAGE));
+    return loadBooks();
+  }
+  state.books = r.books;
+  state.total = r.total;
+  renderFilters();
+  renderBooks();
+}
+
+async function refresh() {
+  await loadMeta();
+  await loadBooks();
+}
+
+function setFilter(fn) {
+  fn();
+  state.page = 1;
+  renderSidebar();
+  loadBooks().catch(fail);
+}
+
+function cycleTag(id) {
+  setFilter(() => {
+    if (state.inc.has(id)) { state.inc.delete(id); state.exc.add(id); }
+    else if (state.exc.has(id)) state.exc.delete(id);
+    else state.inc.add(id);
+  });
+}
+
+// ---------- 側邊標籤 ----------
+
+function renderSidebar() {
+  const q = norm(state.tagFilter);
+  const box = $('#sidebar');
+  box.replaceChildren();
+  for (const cat of state.meta.categories) {
+    let tags = cat.tags;
+    if (q) tags = tags.filter(t => norm(t.name).includes(q));
+    if (q && !tags.length) continue;
+    const open = q || !state.collapsed.has(cat.id);
+    const full = q || state.expanded.has(cat.id);
+    const active = t => state.inc.has(t.id) || state.exc.has(t.id);
+    const shown = full ? tags : tags.filter((t, i) => i < SIDEBAR_LIMIT || active(t));
+    const sec = h('div', { class: 'cat', style: `--c:${cat.color}` },
+      h('button', {
+        class: 'cat-head', title: '收合／展開',
+        onclick: () => {
+          state.collapsed.has(cat.id) ? state.collapsed.delete(cat.id) : state.collapsed.add(cat.id);
+          renderSidebar();
+        },
+      }, h('span', { class: 'dot' }), cat.name, h('span', { class: 'n' }, `${cat.tags.length}`)));
+    if (open) {
+      const wrap = h('div', { class: 'cat-tags' });
+      for (const t of shown) wrap.append(tagChip(t, cat, () => cycleTag(t.id), true));
+      if (!cat.tags.length) wrap.append(h('span', { class: 'muted small' }, '尚無標籤'));
+      if (shown.length < tags.length)
+        wrap.append(h('button', {
+          class: 'link small',
+          onclick: () => { state.expanded.add(cat.id); renderSidebar(); },
+        }, `顯示全部 ${tags.length} 個`));
+      sec.append(wrap);
+    }
+    box.append(sec);
+  }
+}
+
+function tagChip(t, cat, onclick, withCount) {
+  const cls = 'chip' + (state.inc.has(t.id) ? ' inc' : state.exc.has(t.id) ? ' exc' : '');
+  return h('button', { class: cls, style: `--c:${cat.color}`, title: `${cat.name}：${t.name}`, onclick },
+    t.name, withCount && h('span', { class: 'n' }, String(t.count)));
+}
+
+// ---------- 篩選列與列表 ----------
+
+function renderFilters() {
+  const box = $('#filters');
+  box.replaceChildren();
+  const add = (id, mode) => {
+    const t = state.tags.get(id);
+    if (!t) return;
+    box.append(h('span', { class: 'chip ' + mode, style: `--c:${t.cat.color}` },
+      (mode === 'exc' ? '排除 ' : '') + `${t.cat.name}：${t.name}`,
+      h('button', {
+        class: 'x', title: '移除這個條件',
+        onclick: () => setFilter(() => { state.inc.delete(id); state.exc.delete(id); }),
+      }, '×')));
+  };
+  state.inc.forEach(id => add(id, 'inc'));
+  state.exc.forEach(id => add(id, 'exc'));
+  const filtered = state.inc.size || state.exc.size || state.q || state.minRating;
+  if (filtered) {
+    box.append(h('button', {
+      class: 'link small',
+      onclick: () => {
+        $('#search').value = '';
+        $('#minRating').value = '0';
+        setFilter(() => { state.inc.clear(); state.exc.clear(); state.q = ''; state.minRating = 0; });
+      },
+    }, '清除全部條件'));
+  }
+  $('#count').textContent = filtered
+    ? `符合 ${state.total} ／ 共 ${state.meta.book_count} 筆`
+    : `共 ${state.meta.book_count} 筆`;
+  const picked = state.inc.size + state.exc.size;
+  $('#btnFilter').textContent = picked ? `標籤 ${picked}` : '標籤';
+}
+
+// 唯讀版還沒有資料時的說明
+function welcome() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  return h('div', { class: 'welcome' },
+    h('h2', null, 'erobook 唯讀版'),
+    h('p', null, '這裡只能查看和搜尋。資料來自你在電腦上匯出的備份檔，只存在這台裝置的瀏覽器裡，不會上傳到任何地方。'),
+    ios && !installed && h('div', { class: 'warn' },
+      h('b', null, '請先加入主畫面，再匯入。'),
+      h('div', null, '按 Safari 的分享鍵 →「加入主畫面」，然後從主畫面的圖示開啟，在那裡匯入。'),
+      h('div', null, '直接在 Safari 裡匯入的資料，一週沒開就會被系統清掉，而且主畫面的圖示讀不到它。')),
+    h('button', { class: 'btn primary', onclick: pickFile }, '選擇備份檔…'),
+    h('p', { class: 'muted small' }, '備份檔是電腦版「備份 → 立即備份」產生的 erobook-日期.json。把它放到 Google 雲端硬碟，手機上先下載到「檔案」，再從這裡選取。'));
+}
+
+function hostOf(u) {
+  try {
+    const url = new URL(u);
+    return /^https?:$/.test(url.protocol) ? url.hostname.replace(/^www\./, '') : null;
+  } catch { return null; }
+}
+
+function renderBooks() {
+  const list = $('#list');
+  list.replaceChildren();
+  if (!state.books.length) {
+    list.append(OFFLINE && !local.data ? welcome() : h('div', { class: 'empty' },
+      state.meta.book_count ? '沒有符合條件的紀錄' : '還沒有任何紀錄，按右上角「＋ 新增」開始'));
+    $('#pager').replaceChildren();
+    return;
+  }
+  const author = state.meta.categories.find(c => c.is_author);
+  const cats = new Map(state.meta.categories.map(c => [c.id, c]));
+  const body = h('tbody');
+  for (const b of state.books) {
+    const chips = pick => b.tags.filter(pick).map(t => {
+      const cat = cats.get(t.category_id);
+      return tagChip(t, cat, () => setFilter(() => { state.exc.delete(t.id); state.inc.add(t.id); }));
+    });
+    const authors = chips(t => author && t.category_id === author.id);
+    const others = chips(t => !author || t.category_id !== author.id);
+    const nil = (cls, empty) => cls + (empty ? ' nil' : '');   // 手機版面不顯示空的欄位
+    body.append(h('tr', null,
+      h('td', { class: 'title' },
+        h('button', {
+          class: 't', title: OFFLINE ? '查看' : '編輯',
+          onclick: () => (OFFLINE ? openView(b) : openBook(b)),
+        }, b.title),
+        h('button', {
+          class: 'link small copy', title: '複製標題',
+          onclick: () => navigator.clipboard.writeText(b.title).then(() => toast('已複製標題'), fail),
+        }, '複製'),
+        b.note && h('div', { class: 'note' }, b.note)),
+      h('td', { class: nil('', !authors.length) }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, authors)),
+      h('td', { class: nil('', !others.length) }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, others)),
+      h('td', { class: nil('rating', !b.rating) }, b.rating ? '★'.repeat(b.rating) : ''),
+      h('td', { class: nil('src', !b.urls.length) }, b.urls.map(u => {
+        const host = hostOf(u);
+        return host
+          ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', title: u }, host)
+          : h('span', null, u);
+      })),
+      h('td', { class: 'date', title: `新增 ${b.created_at}\n修改 ${b.updated_at}` },
+        b.updated_at.slice(0, 10))));
+  }
+  list.append(h('table', null,
+    h('thead', null, h('tr', null,
+      h('th', null, '標題'), h('th', null, author ? author.name : '作家'), h('th', null, '標籤'),
+      h('th', null, '評分'), h('th', null, '來源'), h('th', null, '修改'))),
+    body));
+
+  const pages = Math.ceil(state.total / PAGE);
+  const pager = $('#pager');
+  pager.replaceChildren();
+  if (pages > 1) {
+    const go = n => {
+      state.page = n;
+      loadBooks().then(() => { $('main').scrollTo(0, 0); window.scrollTo(0, 0); }).catch(fail);
+    };
+    pager.append(
+      h('button', { class: 'btn', disabled: state.page <= 1, onclick: () => go(state.page - 1) }, '‹ 上一頁'),
+      h('span', { class: 'muted' }, `第 ${state.page} ／ ${pages} 頁`),
+      h('button', { class: 'btn', disabled: state.page >= pages, onclick: () => go(state.page + 1) }, '下一頁 ›'));
+  }
+}
+
+// ---------- 唯讀版：查看單筆、資料管理 ----------
+
+function openView(b) {
+  const dlg = $('#bookDlg');
+  const copy = (text, what) => navigator.clipboard.writeText(text).then(() => toast(`已複製${what}`), fail);
+  const field = (label, control, cat) => h('div', { class: 'field', style: cat && `--c:${cat.color}` },
+    h('label', null, cat && h('span', { class: 'dot' }), label), control);
+  const pick = t => {
+    dlg.close();
+    setFilter(() => { state.exc.delete(t.id); state.inc.add(t.id); });
+    window.scrollTo(0, 0);
+  };
+  dlg.replaceChildren(
+    h('div', { class: 'dlg-head' }, h('h2', null, '紀錄'),
+      h('button', { class: 'btn small', onclick: () => dlg.close() }, '關閉')),
+    h('div', { class: 'dlg-body' },
+      h('div', { class: 'view-title' }, b.title),
+      h('div', { class: 'view-row' },
+        h('button', { class: 'btn small', onclick: () => copy(b.title, '標題') }, '複製標題'),
+        b.rating && h('span', { class: 'stars-text' }, '★'.repeat(b.rating))),
+      state.meta.categories.map(c => {
+        const tags = b.tags.filter(t => t.category_id === c.id);
+        return tags.length && field(c.name, h('div', { class: 'view-chips' },
+          tags.map(t => tagChip(t, c, () => pick(t)))), c);
+      }),
+      b.urls.length && field('來源網址', h('div', null, b.urls.map(u => h('div', { class: 'view-url' },
+        hostOf(u) ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, u) : h('span', null, u),
+        h('button', { class: 'btn small', onclick: () => copy(u, '網址') }, '複製'))))),
+      b.note && field('備註', h('div', { class: 'view-note' }, b.note)),
+      h('div', { class: 'muted small' },
+        `新增 ${b.created_at.replace('T', ' ')}　修改 ${b.updated_at.replace('T', ' ')}`)));
+  dlg.oncancel = null;
+  dlg.onkeydown = null;
+  dlg.showModal();
+}
+
+function openData() {
+  const dlg = $('#backupDlg');
+  const info = local.info;
+  const when = s => (s ? new Date(s).toLocaleString('zh-TW', { hour12: false }) : '不明');
+  dlg.replaceChildren(
+    h('div', { class: 'dlg-head' }, h('h2', null, '資料'),
+      h('button', { class: 'btn small', onclick: () => dlg.close() }, '關閉')),
+    h('div', { class: 'dlg-body' },
+      h('h3', null, '目前的資料'),
+      info
+        ? h('div', null,
+            h('div', null, `${info.book_count} 筆，來自 `, h('code', null, info.name)),
+            h('div', { class: 'muted small' }, `電腦匯出時間：${when(info.exported_at)}　匯入這台裝置：${when(info.imported_at)}`))
+        : h('div', { class: 'muted' }, '還沒有匯入資料'),
+      !local.saved && h('div', { class: 'warn', style: 'margin-top:8px' }, '這個瀏覽器不允許儲存資料（可能是無痕模式），關掉後要重新匯入。'),
+      h('h3', null, '更新資料'),
+      h('div', { class: 'muted small' }, '電腦上有新增或修改後，在電腦版按「備份 → 立即備份」，把新的 erobook-日期.json 傳到這台裝置，再從這裡選取。新檔案會整份取代目前的資料。'),
+      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn primary', onclick: pickFile }, '選擇備份檔…')),
+      info && h('h3', null, '清除'),
+      info && h('button', {
+        class: 'btn danger',
+        onclick: () => {
+          if (confirm('清除這台裝置上的資料？\n電腦上的資料和備份檔不受影響。'))
+            clearLocal().then(() => { dlg.close(); toast('已清除'); }, fail);
+        },
+      }, '清除這台裝置上的資料'),
+      h('h3', null, '說明'),
+      h('div', { class: 'muted small' }, '這個版本只能查看，不能新增或修改。資料只存在這台裝置的瀏覽器裡，不會上傳，頁面也無法連到其他網站。')));
+  dlg.showModal();
+}
+
+// ---------- 新增／編輯 ----------
+
+function tagInput(cat, names, onChange) {
+  const chosen = [];
+  const input = h('input', { type: 'text', autocomplete: 'off', placeholder: '輸入後按 Enter' });
+  const wrap = h('div', { class: 'taginput', style: `--c:${cat.color}`, onclick: () => input.focus() }, input);
+  const menu = h('div', { class: 'menu', hidden: true });
+  const box = h('div', { class: 'tagbox' }, wrap, menu);
+  let items = [];
+  let active = -1;
+  const has = n => chosen.some(c => norm(c) === norm(n));
+
+  function renderChips() {
+    wrap.querySelectorAll('.chip').forEach(e => e.remove());
+    chosen.forEach((n, i) => wrap.insertBefore(
+      h('span', { class: 'chip' }, n, h('button', {
+        type: 'button', class: 'x', title: '移除',
+        onclick: e => { e.stopPropagation(); chosen.splice(i, 1); onChange(); renderChips(); },
+      }, '×')), input));
+  }
+  function add(name, silent) {
+    name = (name || '').replace(/\s+/g, ' ').trim();
+    input.value = '';
+    if (!name) return;
+    const existing = cat.tags.find(t => norm(t.name) === norm(name));
+    if (existing) name = existing.name;
+    if (!has(name)) { chosen.push(name); if (!silent) onChange(); }
+    renderChips();
+  }
+  function renderMenu() {
+    const text = input.value.replace(/\s+/g, ' ').trim();
+    const q = norm(text);
+    let list = cat.tags.filter(t => !has(t.name) && (!q || norm(t.name).includes(q)));
+    const rank = t => (norm(t.name) === q ? 0 : norm(t.name).startsWith(q) ? 1 : 2);
+    if (q) list = list.slice().sort((a, b) => rank(a) - rank(b) || b.count - a.count);
+    items = list.slice(0, 8).map(t => ({ label: t.name, count: t.count, value: t.name }));
+    const exact = q && cat.tags.some(t => norm(t.name) === q);
+    if (q && !exact && !has(text)) items.unshift({ label: `新增「${text}」`, value: text });
+    active = q && items.length ? 0 : -1;
+    paintMenu();
+  }
+  function paintMenu() {
+    menu.replaceChildren(...items.map((it, i) => h('div', {
+      class: i === active ? 'active' : '',
+      onmousedown: e => e.preventDefault(),
+      onclick: () => { add(it.value); renderMenu(); },
+    }, it.label, it.count != null && h('span', { class: 'n' }, String(it.count)))));
+    menu.hidden = !items.length || document.activeElement !== input;
+  }
+  input.addEventListener('input', renderMenu);
+  input.addEventListener('focus', renderMenu);
+  // 離開欄位時只自動確認「跟既有標籤完全相同」的文字，避免打到一半的字變成新標籤
+  input.addEventListener('blur', () => {
+    if (cat.tags.some(t => norm(t.name) === norm(input.value))) add(input.value);
+    menu.hidden = true;
+  });
+  input.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;   // 日文／中文輸入法選字中
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!items.length) return;
+      e.preventDefault();
+      if (e.key === 'ArrowDown') active = (active + 1) % items.length;
+      else active = active <= 0 ? items.length - 1 : active - 1;
+      paintMenu();
+    } else if (e.key === 'Enter' && !e.ctrlKey) {
+      e.preventDefault();
+      if (active >= 0) add(items[active].value); else add(input.value);
+      renderMenu();
+    } else if (e.key === 'Backspace' && !input.value && chosen.length) {
+      chosen.pop(); onChange(); renderChips(); renderMenu();
+    } else if (e.key === 'Escape' && !menu.hidden) {
+      e.preventDefault();
+      menu.hidden = true;
+    }
+  });
+  names.forEach(n => add(n, true));
+  return {
+    el: box,
+    values: () => chosen.slice(),
+    add: n => add(n, true),
+    remove: n => {
+      const i = chosen.findIndex(c => norm(c) === norm(n));
+      if (i >= 0) { chosen.splice(i, 1); renderChips(); }
+    },
+    pending: () => input.value.replace(/\s+/g, ' ').trim(),
+    focus: () => input.focus(),
+  };
+}
+
+function starPicker(value, onChange) {
+  let v = value || 0;
+  const el = h('div', { class: 'stars' });
+  const render = () => el.replaceChildren(
+    ...[1, 2, 3, 4, 5].map(i => h('button', {
+      type: 'button', class: 'star' + (i <= v ? ' on' : ''), title: `${i} 星（再點一次取消）`,
+      onclick: () => { v = v === i ? 0 : i; onChange(); render(); },
+    }, '★')),
+    h('span', { class: 'muted small', style: 'margin-left:8px' }, v ? `${v} 星` : '未評分'));
+  render();
+  return { el, get: () => v || null };
+}
+
+// ---------- 從網頁擷取 ----------
+
+function readCapture() {
+  if (!location.hash.startsWith('#capture=')) return null;
+  let data = null;
+  try { data = JSON.parse(decodeURIComponent(location.hash.slice(9))); } catch { toast('擷取到的資料格式錯誤'); }
+  history.replaceState(null, '', location.pathname);
+  return data && typeof data === 'object' ? data : null;
+}
+
+// 擷取資料來自任意網頁，一律當成不可信的文字：限制型別與長度，只用來預填表單
+async function startCapture(raw) {
+  const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+  const url = str(raw.url, 2000);
+  const cap = {
+    site: str(raw.site, 100), rule: str(raw.rule, 20),
+    url: /^https?:\/\//i.test(url) ? url : '',
+    title: str(raw.title, 500),
+    notes: list(raw.notes, 20).map(n => str(n, 500)).filter(Boolean),
+    items: [],
+  };
+  const seen = new Set();
+  const push = (src, kind, role) => {
+    src = str(src, 100);
+    const key = norm(src);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    cap.items.push({ src, kind, role, status: 'new', tag: null, added: null });
+  };
+  list(raw.authors, 20).forEach(n => push(n, 'author', '作者'));
+  list(raw.creators, 20).forEach(c => c && typeof c === 'object' && push(c.name, 'creator', str(c.role, 20) || '其他'));
+  list(raw.tags, 300).forEach(n => push(n, 'tag'));
+  if (cap.items.length) {
+    const r = await api('POST', '/api/tagmap/resolve', { names: cap.items.map(i => i.src) });
+    r.items.forEach((x, i) => { cap.items[i].status = x.status; cap.items[i].tag = x.tag || null; });
+  }
+  openBook(null, null, cap);
+}
+
+function capturePanel(cap, inputs, touch) {
+  const cats = state.meta.categories;
+  const author = cats.find(c => c.is_author);
+  const el = h('div', { class: 'cap' });
+  const editor = h('div', { class: 'cap-edit', tabIndex: -1 });
+  const nameInput = h('input', { class: 'in', type: 'text', autocomplete: 'off', list: 'allTags', title: '想存成別的名稱就改這裡' });
+  const isTodo = i => i.kind === 'tag' && i.status === 'new';
+  let current = cap.items.find(isTodo) || null;
+  let showDone = false;
+  // 連續快速按鍵時，動作要一個做完再做下一個，否則第二個按鍵會套用到還沒換過去的同一個標籤
+  let chain = Promise.resolve();
+  const queue = fn => { chain = chain.then(fn).catch(fail); };
+
+  // 把項目放進表單對應的分類欄；兩個網站標籤對到同一個標籤時，移除其中一個不會把標籤拿掉
+  const same = (a, b) => a && b && a.cat === b.cat && norm(a.name) === norm(b.name);
+  function unplace(item) {
+    const t = item.added;
+    item.added = null;
+    if (t && !cap.items.some(o => same(o.added, t))) inputs.get(t.cat).remove(t.name);
+  }
+  function place(item) {
+    unplace(item);
+    let t = null;
+    if (item.status === 'mapped' && item.tag && inputs.has(item.tag.category_id))
+      t = { cat: item.tag.category_id, name: item.tag.name };
+    else if (item.status === 'new' && item.kind === 'author' && author)
+      t = { cat: author.id, name: item.src };
+    if (t) { inputs.get(t.cat).add(t.name); item.added = t; }
+  }
+
+  function advance(from) {
+    // 處理期間使用者若已經點了別的項目，就不要把選取搶回來
+    if (current === from) {
+      const todo = cap.items.filter(isTodo);
+      const at = cap.items.indexOf(from);
+      current = todo.find(i => cap.items.indexOf(i) > at) || todo[0] || null;
+    }
+    draw();
+    if (current) editor.focus();
+  }
+  async function mapTo(item, catId) {
+    const name = nameInput.value.replace(/\s+/g, ' ').trim() || item.src;
+    const r = await api('POST', '/api/tagmap', { site: item.src, category_id: catId, name });
+    item.status = 'mapped';
+    item.tag = r.tag;
+    place(item);
+    touch();
+    advance(item);
+  }
+  async function ignore(item) {
+    await api('POST', '/api/tagmap', { site: item.src, ignored: true });
+    item.status = 'ignored';
+    item.tag = null;
+    unplace(item);
+    advance(item);
+  }
+  async function reset(item) {
+    await api('POST', '/api/tagmap/delete', { site: item.src });
+    item.status = 'new';
+    item.tag = null;
+    place(item);
+    current = item;
+    draw();
+    editor.focus();
+  }
+  async function ignoreRest() {
+    const todo = cap.items.filter(isTodo);
+    if (!confirm(`把剩下 ${todo.length} 個未處理的標籤全部設為忽略？\n以後這些標籤不會再出現，可以到「標籤管理 → 網站對應」取消。`)) return;
+    for (const item of todo) {
+      await api('POST', '/api/tagmap', { site: item.src, ignored: true });
+      item.status = 'ignored';
+    }
+    current = null;
+    draw();
+  }
+  const select = item => { current = item; draw(); editor.focus(); };
+
+  function chip(item) {
+    const cat = item.status === 'mapped' && item.tag ? cats.find(c => c.id === item.tag.category_id) : null;
+    let label = item.kind === 'tag' ? item.src : `${item.role}：${item.src}`;
+    if (cat && norm(item.tag.name) !== norm(item.src)) label += ` → ${item.tag.name}`;
+    const hint = item.status === 'mapped' ? `已對應到 ${cat ? cat.name : ''}：${item.tag.name}`
+      : item.status === 'ignored' ? '已忽略' : item.added ? '已帶入作家欄，尚未記住對應' : '尚未處理';
+    return h('button', {
+      type: 'button', title: `${hint}（點一下修改）`,
+      class: 'chip' + (item === current ? ' cur' : '') + (item.status === 'ignored' ? ' exc' : ''),
+      style: cat ? `--c:${cat.color}` : (item.added && author ? `--c:${author.color}` : ''),
+      onclick: () => select(item),
+    }, label);
+  }
+  function drawEditor() {
+    const item = current;
+    nameInput.value = item.status === 'mapped' && item.tag ? item.tag.name : item.src;
+    editor.replaceChildren(
+      h('div', { class: 'cap-edit-row' }, h('span', null, `「${item.src}」存成`), nameInput),
+      h('div', { class: 'cap-edit-row' },
+        h('span', { class: 'muted small' }, '放進'),
+        cats.map((c, i) => h('button', {
+          type: 'button', class: 'btn small catbtn', style: `--c:${c.color}`,
+          onclick: () => queue(() => mapTo(item, c.id)),
+        }, i < 9 && h('kbd', null, String(i + 1)), c.name)),
+        h('button', { type: 'button', class: 'btn small danger', onclick: () => queue(() => ignore(item)) },
+          h('kbd', null, 'X'), '忽略'),
+        item.status !== 'new' && h('button', { type: 'button', class: 'btn small', onclick: () => queue(() => reset(item)) }, '取消對應'),
+        h('button', { type: 'button', class: 'btn small', onclick: () => { current = null; draw(); } }, '收起')));
+    return editor;
+  }
+  function draw() {
+    const people = cap.items.filter(i => i.kind !== 'tag');
+    const todo = cap.items.filter(isTodo);
+    const done = cap.items.filter(i => i.kind === 'tag' && i.status !== 'new');
+    const mapped = done.filter(i => i.status === 'mapped').length;
+    const row = (label, items) => items.length > 0 &&
+      h('div', { class: 'cap-row' }, h('span', { class: 'cap-label' }, label), items.map(chip));
+    el.replaceChildren(...[
+      h('div', { class: 'cap-head' },
+        h('strong', null, `從 ${cap.site || '網頁'} 帶入`),
+        h('span', { class: 'muted small' }, `未處理 ${todo.length}・已對應 ${mapped}・已忽略 ${done.length - mapped}`),
+        h('span', { class: 'spacer' }),
+        done.length > 0 && h('button', { type: 'button', class: 'link small', onclick: () => { showDone = !showDone; draw(); } },
+          showDone ? '收起已處理' : '顯示已處理'),
+        todo.length > 1 && h('button', { type: 'button', class: 'link small', onclick: () => queue(ignoreRest) }, '其餘全部忽略')),
+      cap.rule === 'generic' && h('div', { class: 'muted small', style: 'margin-top:6px' },
+        '這個網站沒有專用的讀取規則，只帶入頁面標題和網址。'),
+      row('人名', people),
+      row('未處理', todo),
+      showDone && row('已處理', done),
+      current && drawEditor(),
+    ].filter(Boolean));
+  }
+
+  editor.addEventListener('keydown', e => {
+    if (!current || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    if (e.target === nameInput) {
+      // 在名稱欄按 Enter：已對應過就沿用原分類；名稱只存在於一個分類就放進那個分類
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const typed = norm(nameInput.value);
+      const owners = cats.filter(c => c.tags.some(t => norm(t.name) === typed));
+      const catId = current.tag ? current.tag.category_id : owners.length === 1 ? owners[0].id : null;
+      if (catId) { const item = current; queue(() => mapTo(item, catId)); }
+      else toast('請按下面的分類按鈕決定放進哪一類');
+      return;
+    }
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= Math.min(9, cats.length)) { e.preventDefault(); queue(() => current && mapTo(current, cats[n - 1].id)); }
+    else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); queue(() => current && ignore(current)); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const todo = cap.items.filter(isTodo);
+      if (!todo.length) return;
+      e.preventDefault();
+      const i = todo.indexOf(current);
+      select(todo[(i + (e.key === 'ArrowRight' ? 1 : todo.length - 1)) % todo.length]);
+    }
+  });
+
+  cap.items.forEach(place);
+  draw();
+  return { el, idle: () => chain };
+}
+
+function openBook(book, preset, cap) {
+  const dlg = $('#bookDlg');
+  const isNew = !book;
+  book = book || {
+    title: cap ? cap.title : '', rating: null, note: cap ? cap.notes.join('\n') : '',
+    urls: cap && cap.url ? [cap.url] : [], tags: [], ...(preset || {}),
+  };
+  let dirty = !!cap;
+  const touch = () => { dirty = true; };
+
+  const title = h('input', {
+    class: 'in', type: 'text', value: book.title, autocomplete: 'off',
+    placeholder: '書名（日文建議直接從網站複製貼上）', oninput: touch,
+  });
+  const dupBox = h('div');
+  const inputs = new Map();
+  for (const cat of state.meta.categories)
+    inputs.set(cat.id, tagInput(cat, book.tags.filter(t => t.category_id === cat.id).map(t => t.name), touch));
+  const author = state.meta.categories.find(c => c.is_author);
+  const panel = cap ? capturePanel(cap, inputs, touch) : null;
+  const autoClose = h('input', { type: 'checkbox', checked: localStorage.getItem('autoClose') !== '0' });
+
+  const urlBox = h('div');
+  const urlValues = () => [...urlBox.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
+  const addUrl = (v, focus) => {
+    const input = h('input', {
+      class: 'in', type: 'text', value: v || '', autocomplete: 'off', placeholder: 'https://…',
+      oninput: touch, onblur: () => checkDup().catch(() => {}),
+    });
+    const row = h('div', { class: 'url-row' }, input, h('button', {
+      type: 'button', class: 'btn', title: '移除這個網址',
+      onclick: () => { row.remove(); touch(); if (!urlBox.children.length) addUrl(''); },
+    }, '×'));
+    urlBox.append(row);
+    if (focus) input.focus();
+  };
+  (book.urls.length ? book.urls : ['']).forEach(u => addUrl(u));
+
+  const rating = starPicker(book.rating, touch);
+  const note = h('textarea', { class: 'in', value: book.note, oninput: touch });
+  const keepAuthor = h('input', { type: 'checkbox', checked: localStorage.getItem('keepAuthor') === '1' });
+
+  async function checkDup() {
+    const r = await api('POST', '/api/dup', { title: title.value, urls: urlValues(), exclude_id: book.id || 0 });
+    dupBox.replaceChildren();
+    if (r.dups.length)
+      dupBox.append(h('div', { class: 'warn' }, '可能已經記過了：',
+        h('ul', null, r.dups.map(d => h('li', null, `${d.title}（${d.reasons.join('、')}）`)))));
+    return r.dups;
+  }
+  title.addEventListener('blur', () => checkDup().catch(() => {}));
+
+  const field = (label, control, cat) => h('div', { class: 'field', style: cat && `--c:${cat.color}` },
+    h('label', null, cat && h('span', { class: 'dot' }), label), control);
+
+  async function save(next) {
+    if (panel) await panel.idle();   // 等還在處理中的標籤對應做完
+    const data = { title: title.value, rating: rating.get(), note: note.value, urls: urlValues(), tags: {} };
+    for (const [id, ti] of inputs) {
+      if (ti.pending()) {
+        toast(`「${ti.pending()}」還沒確認：按 Enter 加入，或清掉`);
+        ti.focus();
+        return;
+      }
+      data.tags[id] = ti.values();
+    }
+    if (!data.title.trim()) { toast('請輸入標題'); title.focus(); return; }
+    const dups = await checkDup();
+    if (dups.length && !confirm(`可能重複：\n${dups.map(d => '・' + d.title).join('\n')}\n\n仍要儲存嗎？`)) return;
+    if (isNew) await api('POST', '/api/books', data);
+    else await api('PUT', '/api/books/' + book.id, data);
+    dirty = false;
+    localStorage.setItem('keepAuthor', keepAuthor.checked ? '1' : '0');
+    dlg.close();
+    if (cap) {
+      localStorage.setItem('autoClose', autoClose.checked ? '1' : '0');
+      // 這個分頁是書籤工具開的，存完就關掉，回到原本的作品頁
+      if (autoClose.checked) window.close();
+    }
+    await refresh();
+    toast('已儲存');
+    if (next) {
+      const keep = keepAuthor.checked && author
+        ? data.tags[author.id].map(name => ({ name, category_id: author.id })) : [];
+      openBook(null, { tags: keep });
+    }
+  }
+  async function remove() {
+    if (!confirm(`確定刪除「${book.title}」？`)) return;
+    await api('DELETE', '/api/books/' + book.id);
+    dirty = false;
+    dlg.close();
+    await refresh();
+    toast('已刪除');
+  }
+  const tryClose = () => { if (!dirty || confirm('有尚未儲存的內容，確定放棄？')) { dirty = false; dlg.close(); } };
+
+  dlg.replaceChildren(
+    h('div', { class: 'dlg-head' }, h('h2', null, isNew ? '新增紀錄' : '編輯紀錄'),
+      h('button', { class: 'btn small', onclick: tryClose }, '關閉')),
+    h('div', { class: 'dlg-body' },
+      dupBox,
+      panel && panel.el,
+      field('標題', title),
+      author && field(author.name, inputs.get(author.id).el, author),
+      field('來源網址（可多個）', h('div', null, urlBox,
+        h('button', { type: 'button', class: 'link small', onclick: () => addUrl('', true) }, '＋ 再加一個網址'))),
+      field('評分', rating.el),
+      state.meta.categories.filter(c => !c.is_author).map(c => field(c.name, inputs.get(c.id).el, c)),
+      field('備註', note)),
+    h('div', { class: 'dlg-foot' },
+      !isNew && h('button', { class: 'btn danger', onclick: () => remove().catch(fail) }, '刪除'),
+      h('span', { class: 'spacer' }),
+      cap && h('label', { class: 'small muted', style: 'display:flex;gap:4px;align-items:center' },
+        autoClose, '儲存後關閉這個分頁'),
+      isNew && !cap && h('label', { class: 'small muted', style: 'display:flex;gap:4px;align-items:center' },
+        keepAuthor, `下一筆沿用${author ? author.name : '作家'}`),
+      isNew && !cap && h('button', { class: 'btn', onclick: () => save(true).catch(fail) }, '儲存並新增下一筆'),
+      h('button', { class: 'btn primary', title: 'Ctrl+Enter', onclick: () => save(false).catch(fail) }, '儲存')));
+  dlg.oncancel = e => { e.preventDefault(); tryClose(); };
+  dlg.onkeydown = e => {
+    if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); save(isNew && !cap && e.shiftKey).catch(fail); }
+  };
+  dlg.showModal();
+  title.focus();
+  if (cap) checkDup().catch(() => {});
+}
+
+// ---------- 標籤管理 ----------
+
+let mgrCat = null;
+let mgrFilter = '';
+
+function openTagManager() {
+  const dlg = $('#tagDlg');
+  let mapItems = [];
+  const loadMap = async () => { mapItems = (await api('GET', '/api/tagmap')).items; };
+  const reload = async () => { await refresh(); await loadMap(); draw(); };
+  const run = p => p.then(reload).catch(e => { fail(e); draw(); });
+
+  async function changeTag(tag, patch, what) {
+    try {
+      await api('PUT', '/api/tags/' + tag.id, patch);
+    } catch (e) {
+      if (e.status !== 409 || !e.data.conflict) throw e;
+      if (!confirm(`${what}已經有「${e.data.conflict}」。\n要把「${tag.name}」合併進去嗎？（${tag.count} 筆紀錄會改掛到那個標籤）`)) return;
+      await api('PUT', '/api/tags/' + tag.id, { ...patch, merge: true });
+      toast('已合併');
+    }
+  }
+
+  function draw() {
+    const cats = state.meta.categories;
+    if (mgrCat !== 'map' && !cats.some(c => c.id === mgrCat)) mgrCat = cats[0] ? cats[0].id : null;
+    const cat = cats.find(c => c.id === mgrCat);
+
+    const catRows = cats.map((c, i) => h('div', { class: 'mgr-row' },
+      h('input', { type: 'color', value: c.color, title: '顏色',
+        onchange: e => run(api('PUT', '/api/categories/' + c.id, { color: e.target.value })) }),
+      h('input', { class: 'in', type: 'text', value: c.name, autocomplete: 'off',
+        onchange: e => run(api('PUT', '/api/categories/' + c.id, { name: e.target.value })) }),
+      h('span', { class: 'n' }, `${c.tags.length} 個標籤`),
+      h('button', { class: 'btn small', title: '上移', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
+      h('button', { class: 'btn small', title: '下移', disabled: i === cats.length - 1, onclick: () => move(i, 1) }, '↓'),
+      h('button', {
+        class: 'btn small danger', disabled: !!c.is_author,
+        title: c.is_author ? '作家分類不能刪除，但可以改名' : '刪除分類',
+        onclick: () => {
+          if (confirm(`確定刪除分類「${c.name}」？\n底下 ${c.tags.length} 個標籤會一起刪除，紀錄本身不會刪。`))
+            run(api('DELETE', '/api/categories/' + c.id));
+        },
+      }, '刪除')));
+    const move = (i, d) => {
+      const ids = cats.map(c => c.id);
+      [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
+      run(api('POST', '/api/categories/reorder', { ids }));
+    };
+    const newName = h('input', { class: 'in', type: 'text', placeholder: '新分類名稱', autocomplete: 'off' });
+    const newColor = h('input', { type: 'color', value: '#64748b', title: '顏色' });
+    const addCat = () => {
+      if (!newName.value.trim()) { newName.focus(); return; }
+      run(api('POST', '/api/categories', { name: newName.value, color: newColor.value }));
+    };
+    newName.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addCat(); });
+
+    const tagBox = h('div');
+    const drawTags = () => {
+      tagBox.replaceChildren();
+      const q = norm(mgrFilter);
+      if (mgrCat === 'map') {
+        const rows = mapItems.filter(m => !q || norm(m.site).includes(q) || (m.tag && norm(m.tag.name).includes(q)));
+        if (!rows.length) tagBox.append(h('div', { class: 'muted small' },
+          mapItems.length ? '沒有符合的對應' : '還沒有任何對應。用擷取工具帶入作品時，你指定過的網站標籤會記在這裡。'));
+        for (const m of rows.slice(0, 300)) {
+          const c = m.tag && cats.find(x => x.id === m.tag.category_id);
+          tagBox.append(h('div', { class: 'mgr-row' },
+            h('span', { class: 'map-site' }, m.site),
+            h('span', { class: 'muted' }, '→'),
+            c ? h('span', { class: 'chip', style: `--c:${c.color}` }, `${c.name}：${m.tag.name}`)
+              : h('span', { class: 'muted small' }, '忽略（不帶入）'),
+            h('span', { style: 'flex:1' }),
+            h('button', {
+              class: 'btn small danger', title: '取消後，下次遇到這個網站標籤會重新問你',
+              onclick: () => run(api('POST', '/api/tagmap/delete', { site: m.site })),
+            }, '取消對應')));
+        }
+        if (rows.length > 300) tagBox.append(h('div', { class: 'muted small' }, `只顯示前 300 個，請用上方欄位篩選（共 ${rows.length} 個）`));
+        return;
+      }
+      if (!cat) return;
+      const tags = cat.tags.filter(t => !q || norm(t.name).includes(q));
+      if (!tags.length) tagBox.append(h('div', { class: 'muted small' }, cat.tags.length ? '沒有符合的標籤' : '這個分類還沒有標籤'));
+      for (const t of tags.slice(0, 300)) {
+        tagBox.append(h('div', { class: 'mgr-row' },
+          h('input', { class: 'in', type: 'text', value: t.name, autocomplete: 'off', title: '改名（改成已存在的名稱會詢問是否合併）',
+            onchange: e => run(changeTag(t, { name: e.target.value }, '這個分類')) }),
+          h('span', { class: 'n' }, `${t.count} 筆`),
+          h('select', { class: 'in', title: '搬到其他分類',
+            onchange: e => run(changeTag(t, { category_id: +e.target.value }, '目標分類')) },
+            cats.map(c => h('option', { value: c.id, selected: c.id === cat.id }, c.name))),
+          h('button', {
+            class: 'btn small danger',
+            onclick: () => {
+              if (confirm(`確定刪除標籤「${t.name}」？\n${t.count} 筆紀錄會失去這個標籤，紀錄本身不會刪。`))
+                run(api('DELETE', '/api/tags/' + t.id));
+            },
+          }, '刪除')));
+      }
+      if (tags.length > 300) tagBox.append(h('div', { class: 'muted small' }, `只顯示前 300 個，請用上方欄位篩選（共 ${tags.length} 個）`));
+    };
+    const filter = h('input', {
+      class: 'in', type: 'search', value: mgrFilter, placeholder: '篩選標籤', autocomplete: 'off',
+      oninput: e => { mgrFilter = e.target.value; drawTags(); },
+    });
+    drawTags();
+
+    dlg.replaceChildren(
+      h('div', { class: 'dlg-head' }, h('h2', null, '標籤管理'),
+        h('button', { class: 'btn small', onclick: () => dlg.close() }, '關閉')),
+      h('div', { class: 'dlg-body' },
+        h('h3', null, '分類'),
+        catRows,
+        h('div', { class: 'mgr-row' }, newColor, newName, h('button', { class: 'btn', onclick: addCat }, '新增分類')),
+        h('h3', null, '標籤'),
+        h('div', { class: 'tabs' }, cats.map(c => h('button', {
+          class: 'btn small' + (c.id === mgrCat ? ' on' : ''),
+          onclick: () => { mgrCat = c.id; mgrFilter = ''; draw(); },
+        }, `${c.name} ${c.tags.length}`)),
+        h('button', {
+          class: 'btn small' + (mgrCat === 'map' ? ' on' : ''), title: '網站上的標籤對應到你的哪個標籤',
+          onclick: () => { mgrCat = 'map'; mgrFilter = ''; draw(); },
+        }, `網站對應 ${mapItems.length}`)),
+        h('div', { class: 'mgr-row' }, filter,
+          h('button', {
+            class: 'btn', title: '刪除所有分類中沒有任何紀錄使用的標籤',
+            onclick: () => {
+              if (confirm('刪除所有沒有被任何紀錄使用的標籤？'))
+                api('POST', '/api/tags/prune').then(r => { toast(`已刪除 ${r.deleted} 個`); return reload(); }).catch(fail);
+            },
+          }, '清除未使用的標籤')),
+        tagBox));
+  }
+  draw();
+  dlg.showModal();
+  loadMap().then(draw).catch(fail);
+}
+
+// ---------- 擷取工具安裝頁 ----------
+
+async function openCaptureTool() {
+  const dlg = $('#capDlg');
+  const { code } = await api('GET', '/api/bookmarklet');
+  const href = 'javascript:' + encodeURIComponent(code);
+  const link = h('a', {
+    class: 'btn primary bm', href, draggable: true,
+    onclick: e => { e.preventDefault(); toast('不是用點的：請按住它，拖到上方的書籤列'); },
+  }, '＋ 記到 erobook');
+  dlg.replaceChildren(
+    h('div', { class: 'dlg-head' }, h('h2', null, '擷取工具'),
+      h('button', { class: 'btn small', onclick: () => dlg.close() }, '關閉')),
+    h('div', { class: 'dlg-body' },
+      h('div', { class: 'muted small' }, '在作品頁點一下書籤，就會開啟 erobook 並把標題、作者、網址、標籤帶進新增表單。它是一段在你瀏覽器裡執行的腳本，資料只在瀏覽器和這台電腦之間傳遞。'),
+      h('h3', null, '安裝（只要一次）'),
+      h('ol', { class: 'steps' },
+        h('li', null, '按 ', h('kbd', null, 'Ctrl+Shift+B'), ' 顯示 Chrome 的書籤列。'),
+        h('li', null, '按住下面這顆按鈕，拖到書籤列放開：', h('div', { style: 'margin-top:8px' }, link)),
+        h('li', null, '到作品頁，點書籤列上的「＋ 記到 erobook」。')),
+      h('div', { class: 'small' }, '拖不動的話：',
+        h('button', {
+          class: 'link',
+          onclick: () => navigator.clipboard.writeText(href).then(() => toast('已複製。在書籤列按右鍵 → 新增書籤，貼到「網址」欄'), fail),
+        }, '複製程式碼'),
+        '，然後在書籤列按右鍵 →「新增書籤」，貼到「網址」欄。'),
+      h('h3', null, '支援的網站'),
+      h('div', { class: 'small' }, 'DMM（FANZA 同人）、wnacg：帶入標題、作者、標籤。其他網站只帶頁面標題和網址。'),
+      h('h3', null, '注意'),
+      h('ul', { class: 'small', style: 'margin:0;padding-left:20px' },
+        h('li', null, '使用時 erobook 要開著（start.bat 的黑色視窗不能關）。'),
+        h('li', null, '程式更新了讀取規則之後，要把舊書籤刪掉，重新拖一次。'))));
+  dlg.showModal();
+}
+
+// ---------- 備份 ----------
+
+function openBackup() {
+  const dlg = $('#backupDlg');
+  const files = h('ul', { class: 'files' });
+  const dirLabel = h('code', null, state.meta.backup_dir);
+  const kb = n => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
+  async function loadFiles() {
+    const r = await api('GET', '/api/backups');
+    dirLabel.textContent = r.dir;
+    files.replaceChildren(...r.files.map(f => h('li', null,
+      h('span', null, f.name), h('span', { class: 'muted' }, kb(f.size)),
+      h('span', { class: 'muted' }, f.mtime.replace('T', ' ')))));
+    if (!r.files.length) files.append(h('li', null, h('span', { class: 'muted' }, '還沒有備份')));
+  }
+  const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file) return;
+    try {
+      let payload;
+      try { payload = JSON.parse(await file.text()); } catch { throw new Error('這個檔案不是有效的 JSON'); }
+      const n = Array.isArray(payload.books) ? payload.books.length : 0;
+      if (!confirm(`要用「${file.name}」（${n} 筆）取代目前全部資料（${state.meta.book_count} 筆）嗎？\n\n取代前會先自動備份目前的資料。`)) return;
+      const r = await api('POST', '/api/import', payload);
+      state.inc.clear(); state.exc.clear();
+      await refresh();
+      await loadFiles();
+      toast(`已匯入 ${r.imported} 筆`);
+    } catch (e) { fail(e); }
+  });
+
+  dlg.replaceChildren(
+    h('div', { class: 'dlg-head' }, h('h2', null, '備份與還原'),
+      h('button', { class: 'btn small', onclick: () => dlg.close() }, '關閉')),
+    h('div', { class: 'dlg-body' },
+      h('h3', null, '備份'),
+      h('div', { class: 'muted small' }, '匯出成一個 JSON 純文字檔，把它上傳到 Google 雲端硬碟即可。每次啟動程式也會自動備份一份（資料沒變就不重複），自動備份只保留最近 10 份。'),
+      h('div', { style: 'display:flex;gap:8px;margin:10px 0' },
+        h('button', {
+          class: 'btn primary',
+          onclick: () => api('POST', '/api/backups').then(r => { toast(`已備份 ${r.book_count} 筆：${r.name}`); return loadFiles(); }).catch(fail),
+        }, '立即備份'),
+        h('button', { class: 'btn', onclick: () => api('POST', '/api/backups/open').catch(fail) }, '開啟備份資料夾')),
+      h('div', { class: 'small' }, '位置：', dirLabel),
+      files,
+      h('h3', null, '還原'),
+      h('div', { class: 'muted small' }, '選一個備份檔，取代目前全部資料。換電腦或資料壞掉時使用。'),
+      h('div', { style: 'margin-top:10px' },
+        h('button', { class: 'btn', onclick: () => picker.click() }, '從備份檔還原…'), picker)));
+  dlg.showModal();
+  loadFiles().catch(fail);
+}
+
+// ---------- 事件 ----------
+
+let searchTimer;
+$('#search').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => setFilter(() => { state.q = e.target.value; }), 200);
+});
+$('#minRating').addEventListener('change', e => setFilter(() => { state.minRating = +e.target.value; }));
+$('#sort').addEventListener('change', e => setFilter(() => { state.sort = e.target.value; }));
+$('#tagFilter').addEventListener('input', e => { state.tagFilter = e.target.value; renderSidebar(); });
+$('#btnNew').addEventListener('click', () => openBook(null));
+$('#btnTags').addEventListener('click', openTagManager);
+$('#btnBackup').addEventListener('click', openBackup);
+$('#btnCapture').addEventListener('click', () => openCaptureTool().catch(fail));
+$('#btnData').addEventListener('click', openData);
+$('#btnFilter').addEventListener('click', () => document.body.classList.add('show-tags'));
+$('#btnFilterDone').addEventListener('click', () => {
+  document.body.classList.remove('show-tags');
+  window.scrollTo(0, 0);
+});
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
+  else if (!OFFLINE && (e.key === 'n' || e.key === 'N')) { e.preventDefault(); openBook(null); }
+});
+
+async function init() {
+  if (OFFLINE) return initOffline();
+  const raw = readCapture();
+  await refresh();
+  if (raw) await startCapture(raw);
+}
+
+async function initOffline() {
+  document.body.classList.add('offline');
+  try {
+    const payload = await kv('readonly', s => s.get('payload'));
+    if (payload) {
+      local.data = buildData(payload);
+      local.info = await kv('readonly', s => s.get('info'));
+    }
+  } catch { local.saved = false; }
+  await refresh();
+  // 離線快取：沒有網路時也能開啟
+  if (!LOCAL_HOST && window.isSecureContext && 'serviceWorker' in navigator)
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+if (!/^https?:$/.test(location.protocol)) {
+  // 直接點 index.html 開啟時沒有服務在跑，什麼都存不了，直接說明怎麼開
+  document.body.replaceChildren(h('div', { class: 'noservice' },
+    h('h2', null, '請用 start.bat 啟動'),
+    h('div', null, '你是直接開啟 index.html，這樣沒有服務在執行，資料無法讀寫。'),
+    h('div', null, '請關掉這個分頁，到 erobook 資料夾點兩下 ', h('code', null, 'start.bat'), '。')));
+} else {
+  init().catch(fail);
+}
+</script>
+</body>
+</html>
