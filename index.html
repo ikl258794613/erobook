@@ -92,6 +92,9 @@ button.chip:hover { background: color-mix(in srgb, var(--c, #888) 30%, transpare
 .chip.inc .n { color: rgba(255,255,255,.8); }
 .chip.exc { background: transparent; border-style: dashed; border-color: var(--danger);
             color: var(--danger); text-decoration: line-through; }
+/* 觸控裝置點過之後會停在 hover 狀態，選取中的標籤不能因此變淡 */
+button.chip.inc:hover { background: var(--c); filter: brightness(1.08); }
+button.chip.exc:hover { background: transparent; }
 .chip .x { background: none; border: 0; padding: 0 0 0 2px; font-size: 14px; line-height: 1; opacity: .7; }
 .chip .x:hover { opacity: 1; }
 
@@ -225,50 +228,97 @@ body.offline .pc-only, body:not(.offline) .offline-only { display: none; }
 .aside-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .aside-head b { flex: 1; font-size: 15px; }
 
-@media (min-width: 761px) { .narrow-only { display: none !important; } }
+.actions { display: contents; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#scrim { display: none; }
 
-/* ---------- 手機版面 ---------- */
-@media (max-width: 760px) {
-  html, body { height: auto; }
-  body { display: block; font-size: 15px; -webkit-text-size-adjust: 100%; }
-  header { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; gap: 8px;
-           padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px
-                    calc(12px + env(safe-area-inset-left)); }
-  header h1 { margin-right: auto; }
-  #search { order: 5; flex: 1 0 100%; }
-  #minRating, #sort { order: 6; flex: 1; }
-  /* iOS 在欄位字級小於 16px 時，點進去會自動放大整個畫面 */
-  .in, .taginput input { font-size: 16px; }
-  main { overflow: visible; padding: 10px calc(12px + env(safe-area-inset-right))
-                                      calc(40px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
-  aside { display: none; position: fixed; inset: 0; z-index: 4; background: var(--bg); border: 0;
-          padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
-                   calc(24px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
-  body.show-tags { overflow: hidden; }
-  body.show-tags aside { display: block; }
-  .chip { line-height: 26px; font-size: 13.5px; padding: 0 10px; }
+/* 版面由 applyLayout() 依視窗寬度在 <html> 掛上 class：
+   phone   寬 760 以下（電腦版、唯讀版都是）
+   tablet  寬 761–1100 而且是唯讀版（iPad 11 吋直版約 820–834）
+   compact 上面兩者之一
+   電腦版在 761 以上、唯讀版在 1101 以上，維持側欄加表格。 */
+html:not(.compact) .narrow-only { display: none !important; }
 
-  table, tbody, tr, td { display: block; }
-  thead { display: none; }
-  table { background: none; border: 0; border-radius: 0; overflow: visible; }
-  tr { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-       margin-bottom: 8px; padding: 10px 12px; }
-  tbody tr:hover { background: var(--panel); }
-  td { border: 0; padding: 0; }
-  td + td { margin-top: 7px; }
-  td.nil, td.date, td.title .copy { display: none; }
-  td.title { min-width: 0; }
-  td.title .t { font-size: 16px; }
-  td.src a, td.src span { display: inline; max-width: none; overflow: visible; white-space: normal;
-                          overflow-wrap: anywhere; margin-right: 12px; font-size: 13px; }
-  #filters:empty { display: none; }
+/* ---------- 手機與平板共用：列表改成卡片，標籤篩選收進「標籤」按鈕 ---------- */
+html.compact, html.compact body { height: auto; }
+html.compact body { display: block; font-size: 15px; -webkit-text-size-adjust: 100%; }
+html.compact header { position: sticky; top: 0; z-index: 3; }
+/* iOS 在欄位字級小於 16px 時，點進去會自動放大整個畫面 */
+html.compact .in, html.compact .taginput input { font-size: 16px; }
+html.compact main { overflow: visible; }
+html.compact .chip { line-height: 26px; font-size: 13.5px; padding: 0 10px; }
+html.compact .btn.small { padding: 5px 12px; font-size: 13px; }
 
-  dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
-  .dlg-head { padding-top: calc(12px + env(safe-area-inset-top)); }
-  .dlg-body { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
-  .dlg-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
-  .btn.small { padding: 5px 12px; font-size: 13px; }
-}
+html.compact table, html.compact tbody, html.compact tr, html.compact td { display: block; }
+html.compact thead { display: none; }
+html.compact table { background: none; border: 0; border-radius: 0; overflow: visible; }
+html.compact tr { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+html.compact tbody tr:hover { background: var(--panel); }
+html.compact td { border: 0; padding: 0; }
+html.compact td.nil, html.compact td.date, html.compact td.title .copy { display: none; }
+html.compact td.title { min-width: 0; }
+html.compact td.title .t { font-size: 16px; }
+html.compact td.src a, html.compact td.src span {
+  display: inline; max-width: none; overflow: visible; white-space: normal;
+  overflow-wrap: anywhere; margin-right: 12px; font-size: 13px; }
+html.compact #filters:empty { display: none; }
+
+/* ---------- 手機 ---------- */
+html.phone header { flex-wrap: wrap; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px
+           calc(12px + env(safe-area-inset-left)); }
+html.phone header h1 { margin-right: auto; }
+html.phone #search { order: 5; flex: 1 0 100%; }
+html.phone #minRating, html.phone #sort { order: 6; flex: 1; }
+html.phone main { padding: 10px calc(12px + env(safe-area-inset-right))
+                           calc(40px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+html.phone aside { display: none; position: fixed; inset: 0; z-index: 4; background: var(--bg); border: 0;
+  padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+           calc(24px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+html.phone body.show-tags { overflow: hidden; }
+html.phone body.show-tags aside { display: block; }
+html.phone tr { padding: 10px 12px; }
+html.phone td + td { margin-top: 7px; }
+
+html.phone dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+html.phone .dlg-head { padding-top: calc(12px + env(safe-area-inset-top)); }
+html.phone .dlg-body { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+html.phone .dlg-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+
+/* ---------- 平板直放 ---------- */
+/* 頁首兩列：第一列 名稱、搜尋、評分、排序；第二列 筆數、按鈕 */
+html.tablet header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 10px
+           calc(20px + env(safe-area-inset-left)); }
+html.tablet header h1 { margin: 0; }
+html.tablet #search { min-width: 0; }
+html.tablet header .count { grid-area: 2 / 1 / 3 / 3; font-size: 13px; }
+html.tablet .actions { grid-area: 2 / 3 / 3 / 5; display: flex; gap: 8px; justify-content: flex-end; }
+html.tablet main { padding: 14px calc(20px + env(safe-area-inset-right))
+                            calc(40px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
+
+/* 標籤篩選：從左邊滑出的面板，右邊的列表仍然看得到 */
+html.tablet aside { position: fixed; top: 0; bottom: 0; left: 0; z-index: 5; width: 340px; background: var(--panel);
+  box-shadow: 0 0 40px rgba(0,0,0,.3);
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))
+           calc(14px + env(safe-area-inset-left));
+  transform: translateX(-105%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+html.tablet body.show-tags aside { transform: none; visibility: visible; }
+html.tablet body.show-tags #scrim { display: block; position: fixed; inset: 0; z-index: 4; background: rgba(0,0,0,.25); }
+
+/* 卡片：第一列 標題＋評分；接著作家與標籤連在一起自然折行；最後來源 */
+html.tablet tr { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 5px; padding: 12px 16px; }
+html.tablet tr::before { content: ''; order: 1; flex: 0 0 100%; height: 0; }
+html.tablet td.title { flex: 1 1 0; margin-right: 8px; }
+html.tablet td.title .t { font-size: 16.5px; }
+html.tablet td.rating { flex: none; font-size: 15px; }
+html.tablet td.c-authors, html.tablet td.c-tags,
+html.tablet td.c-authors .chips, html.tablet td.c-tags .chips { display: contents; }
+html.tablet tr .chips > .chip { order: 2; margin-top: 6px; }
+html.tablet td.c-authors .chip:last-child { margin-right: 8px; }
+html.tablet td.src { order: 2; flex: 1 0 100%; margin-top: 8px; }
+
+html.tablet dialog { width: min(640px, 92vw); }
 </style>
 </head>
 <body>
@@ -291,12 +341,15 @@ body.offline .pc-only, body:not(.offline) .offline-only { display: none; }
     <option value="rating_desc">評分</option>
   </select>
   <span class="count" id="count"></span>
+  <div class="actions">
   <button class="btn narrow-only" id="btnFilter">標籤</button>
+  <button class="btn offline-only" id="btnRandom" title="從目前符合條件的紀錄裡隨機抽 30 本">隨機</button>
   <button class="btn offline-only" id="btnData">資料</button>
   <button class="btn pc-only" id="btnCapture" title="從 DMM、wnacg 等作品頁一鍵帶入">擷取工具</button>
   <button class="btn pc-only" id="btnTags">標籤管理</button>
   <button class="btn pc-only" id="btnBackup">備份</button>
   <button class="btn primary pc-only" id="btnNew" title="快捷鍵 N">＋ 新增</button>
+  </div>
 </header>
 <aside>
   <div class="aside-head narrow-only"><b>標籤篩選</b><button class="btn primary" id="btnFilterDone">完成</button></div>
@@ -304,6 +357,7 @@ body.offline .pc-only, body:not(.offline) .offline-only { display: none; }
   <div class="muted small" style="margin-top:6px">點一下：必須有　再點：排除　再點：取消</div>
   <div id="sidebar"></div>
 </aside>
+<div id="scrim"></div>
 <main>
   <div id="filters"></div>
   <div id="list"></div>
@@ -319,6 +373,7 @@ body.offline .pc-only, body:not(.offline) .offline-only { display: none; }
 <script>
 'use strict';
 const PAGE = 50;
+const RANDOM_N = 30;       // 唯讀版「隨機」一次抽幾本
 const SIDEBAR_LIMIT = 40;
 const $ = (s, el = document) => el.querySelector(s);
 
@@ -340,6 +395,24 @@ function h(tag, attrs, ...kids) {
 // 網址加上 ?offline 可以在電腦上預覽唯讀版。
 const LOCAL_HOST = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 const OFFLINE = !LOCAL_HOST || new URLSearchParams(location.search).has('offline');
+
+// 版面：手機（寬 760 以下）、平板（寬 761–1100，只有唯讀版）、其餘是側欄加表格。對應的樣式見 html.phone / html.tablet
+const mqPhone = matchMedia('(max-width: 760px)');
+const mqTablet = matchMedia('(max-width: 1100px)');
+function applyLayout() {
+  const phone = mqPhone.matches;
+  const tablet = !phone && OFFLINE && mqTablet.matches;
+  const cls = document.documentElement.classList;
+  cls.toggle('phone', phone);
+  cls.toggle('tablet', tablet);
+  cls.toggle('compact', phone || tablet);
+  if (!phone && !tablet) document.body.classList.remove('show-tags');
+}
+for (const mq of [mqPhone, mqTablet]) {
+  if (mq.addEventListener) mq.addEventListener('change', applyLayout);
+  else mq.addListener(applyLayout);     // 舊版 Safari
+}
+applyLayout();
 
 /* <engine> 這一段不碰畫面，測試程式會單獨抽出來跑。規則必須跟 server.py 一致。 */
 
@@ -485,6 +558,16 @@ function queryBooks(data, p) {
   if (minRating > 0) tests.push(b => b.rating !== null && b.rating >= minRating);
 
   const found = data.books.filter(b => tests.every(t => t(b)));
+  if (p.random) {
+    // 從符合條件的紀錄裡隨機抽 n 本，每次呼叫都重新抽
+    const n = Math.min(parseInt(p.random, 10) || 0, found.length);
+    const rng = p.rng || Math.random;
+    for (let i = 0; i < n; i++) {
+      const j = i + Math.floor(rng() * (found.length - i));
+      [found[i], found[j]] = [found[j], found[i]];
+    }
+    return { total: found.length, page: 1, size: n, books: found.slice(0, n) };
+  }
   found.sort(BOOK_SORTS[p.sort] || BOOK_SORTS.created_desc);
   const size = Math.min(Math.max(parseInt(p.size, 10) || 50, 1), 500);
   const page = Math.max(parseInt(p.page, 10) || 1, 1);
@@ -525,6 +608,7 @@ function localApi(method, path) {
     return queryBooks(local.data, {
       q: u.searchParams.get('q'), inc: ids('inc'), exc: ids('exc'),
       min_rating: u.searchParams.get('min_rating'), sort: u.searchParams.get('sort'),
+      random: u.searchParams.get('random'),
       page: u.searchParams.get('page'), size: u.searchParams.get('size'),
     });
   }
@@ -566,6 +650,7 @@ async function clearLocal() {
 
 function resetFilters() {
   state.inc.clear(); state.exc.clear(); state.q = ''; state.minRating = 0; state.page = 1;
+  state.random = false;
   $('#search').value = '';
   $('#minRating').value = '0';
 }
@@ -618,7 +703,7 @@ const state = {
   meta: { categories: [], book_count: 0, backup_dir: '' },
   tags: new Map(),          // 標籤 id → {id, name, count, cat}
   q: '', inc: new Set(), exc: new Set(), minRating: 0, sort: 'created_desc',
-  page: 1, total: 0, books: [],
+  page: 1, total: 0, books: [], random: false,
   tagFilter: '', expanded: new Set(), collapsed: new Set(),
 };
 
@@ -643,6 +728,7 @@ async function loadBooks() {
     q: state.q, inc: [...state.inc].join(','), exc: [...state.exc].join(','),
     min_rating: state.minRating, sort: state.sort, page: state.page, size: PAGE,
   });
+  if (state.random) p.set('random', RANDOM_N);
   const r = await api('GET', '/api/books?' + p);
   if (seq !== bookSeq) return;
   if (!r.books.length && r.total && state.page > 1) {
@@ -733,6 +819,17 @@ function renderFilters() {
         onclick: () => setFilter(() => { state.inc.delete(id); state.exc.delete(id); }),
       }, '×')));
   };
+  if (state.random) {
+    // 隨機模式：從符合條件的紀錄裡抽，條件照常可以增減
+    box.append(h('span', { class: 'chip inc', style: '--c:#475569' },
+      `隨機 ${state.books.length} 本`,
+      h('button', {
+        class: 'x', title: '回到一般列表',
+        onclick: () => setFilter(() => { state.random = false; }),
+      }, '×')));
+    if (state.total > RANDOM_N)
+      box.append(h('button', { class: 'btn small', onclick: drawRandom }, '換一批'));
+  }
   state.inc.forEach(id => add(id, 'inc'));
   state.exc.forEach(id => add(id, 'exc'));
   const filtered = state.inc.size || state.exc.size || state.q || state.minRating;
@@ -751,6 +848,13 @@ function renderFilters() {
     : `共 ${state.meta.book_count} 筆`;
   const picked = state.inc.size + state.exc.size;
   $('#btnFilter').textContent = picked ? `標籤 ${picked}` : '標籤';
+}
+
+// 唯讀版：從目前符合條件的紀錄裡隨機抽一批，每按一次都重新抽
+function drawRandom() {
+  setFilter(() => { state.random = true; });
+  $('main').scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 
 // 唯讀版還沒有資料時的說明
@@ -807,8 +911,8 @@ function renderBooks() {
           onclick: () => navigator.clipboard.writeText(b.title).then(() => toast('已複製標題'), fail),
         }, '複製'),
         b.note && h('div', { class: 'note' }, b.note)),
-      h('td', { class: nil('', !authors.length) }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, authors)),
-      h('td', { class: nil('', !others.length) }, h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, others)),
+      h('td', { class: nil('c-authors', !authors.length) }, h('div', { class: 'chips' }, authors)),
+      h('td', { class: nil('c-tags', !others.length) }, h('div', { class: 'chips' }, others)),
       h('td', { class: nil('rating', !b.rating) }, b.rating ? '★'.repeat(b.rating) : ''),
       h('td', { class: nil('src', !b.urls.length) }, b.urls.map(u => {
         const host = hostOf(u);
@@ -825,7 +929,7 @@ function renderBooks() {
       h('th', null, '評分'), h('th', null, '來源'), h('th', null, '修改'))),
     body));
 
-  const pages = Math.ceil(state.total / PAGE);
+  const pages = state.random ? 1 : Math.ceil(state.total / PAGE);
   const pager = $('#pager');
   pager.replaceChildren();
   if (pages > 1) {
@@ -862,10 +966,10 @@ function openView(b) {
         b.rating && h('span', { class: 'stars-text' }, '★'.repeat(b.rating))),
       state.meta.categories.map(c => {
         const tags = b.tags.filter(t => t.category_id === c.id);
-        return tags.length && field(c.name, h('div', { class: 'view-chips' },
+        return tags.length > 0 && field(c.name, h('div', { class: 'view-chips' },
           tags.map(t => tagChip(t, c, () => pick(t)))), c);
       }),
-      b.urls.length && field('來源網址', h('div', null, b.urls.map(u => h('div', { class: 'view-url' },
+      b.urls.length > 0 && field('來源網址', h('div', null, b.urls.map(u => h('div', { class: 'view-url' },
         hostOf(u) ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, u) : h('span', null, u),
         h('button', { class: 'btn small', onclick: () => copy(u, '網址') }, '複製'))))),
       b.note && field('備註', h('div', { class: 'view-note' }, b.note)),
@@ -1575,7 +1679,10 @@ $('#search').addEventListener('input', e => {
   searchTimer = setTimeout(() => setFilter(() => { state.q = e.target.value; }), 200);
 });
 $('#minRating').addEventListener('change', e => setFilter(() => { state.minRating = +e.target.value; }));
-$('#sort').addEventListener('change', e => setFilter(() => { state.sort = e.target.value; }));
+// 選了排序方式就是要看排好的列表，所以離開隨機模式
+$('#sort').addEventListener('change', e => setFilter(() => { state.sort = e.target.value; state.random = false; }));
+$('#btnRandom').addEventListener('click', drawRandom);
+$('#scrim').addEventListener('click', () => document.body.classList.remove('show-tags'));
 $('#tagFilter').addEventListener('input', e => { state.tagFilter = e.target.value; renderSidebar(); });
 $('#btnNew').addEventListener('click', () => openBook(null));
 $('#btnTags').addEventListener('click', openTagManager);
